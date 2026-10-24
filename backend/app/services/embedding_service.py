@@ -1,3 +1,4 @@
+from app.services.text_cleaning import clean_text
 from sentence_transformers import SentenceTransformer
 from app.database import SessionLocal
 from app.models.email import Email
@@ -44,7 +45,7 @@ def embed_and_store_emails():
             continue
 
         # Use body if available, fall back to snippet
-        source_text = email.body.strip() if email.body and email.body.strip() else email.snippet
+        source_text = clean_text(email.body) or clean_text(email.snippet)
         text_to_chunk = f"Subject: {email.subject}\n\n{source_text}"
 
         pieces = chunk_text(text_to_chunk)

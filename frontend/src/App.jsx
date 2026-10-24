@@ -1,122 +1,116 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const API_URL = "http://localhost:8000";
+
+const SOURCES = [
+  { name: "Gmail", active: true },
+  { name: "Drive" },
+  { name: "Calendar" },
+  { name: "Notion" },
+  { name: "WhatsApp" },
+];
+
+const EXAMPLES = ["coursera discount", "overleaf signup", "job openings"];
+
+// Marketing emails are full of invisible tracking characters; strip them for display
+const clean = (text) =>
+  text.replace(/[\u200B-\u200F\u00AD\u034F\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+
+export default function App() {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [searched, setSearched] = useState(false);
+
+  const runSearch = async (q) => {
+    if (!q.trim()) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(q)}&top_k=5`);
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      setResults(await res.json());
+      setSearched(true);
+    } catch (err) {
+      setError("Couldn't reach the backend. Is uvicorn running?");
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    runSearch(query);
+  };
+
+  const handleChip = (text) => {
+    setQuery(text);
+    runSearch(text);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="app">
+      <header className="hero">
+        <h1 className="logo">
+          <span className="logo-dot">🧠</span> Memora AI
+        </h1>
+        <p className="tagline">All your data. One intelligent memory.</p>
+      </header>
+
+      <div className="sources">
+        {SOURCES.map((s) => (
+          <span key={s.name} className={`source ${s.active ? "active" : ""}`}>
+            {s.name}
+            {!s.active && " · soon"}
+          </span>
+        ))}
+      </div>
+
+      <form onSubmit={handleSubmit} className="search-bar">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ask anything about your emails..."
+        />
+        <button type="submit" disabled={loading}>
+          {loading ? "Searching..." : "Search"}
         </button>
-      </section>
+      </form>
 
-      <div className="ticks"></div>
+      <div className="suggestions">
+        {EXAMPLES.map((ex) => (
+          <button key={ex} className="chip" onClick={() => handleChip(ex)}>
+            {ex}
+          </button>
+        ))}
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      {error && <div className="error">{error}</div>}
+
+      {searched && !error && results.length === 0 && (
+        <div className="empty">No matching memories found. Try rephrasing your question.</div>
+      )}
+
+      {results.length > 0 && (
+        <p className="results-header">Top {results.length} matching memories</p>
+      )}
+
+      {results.map((r, i) => (
+        <div key={r.chunk_id} className="result-card">
+          <div className="card-top">
+            <span className="rank">{i + 1}</span>
+            <span className="badge">Email</span>
+          </div>
+          <h3>{r.email_subject}</h3>
+          <p className="meta">
+            {r.email_sender} · {r.email_date}
+          </p>
+          <p className="snippet">{clean(r.chunk_text).slice(0, 280)}...</p>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      ))}
+    </div>
+  );
 }
-
-export default App

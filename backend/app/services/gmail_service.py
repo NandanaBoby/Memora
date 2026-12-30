@@ -93,7 +93,7 @@ if __name__ == '__main__':
     from app.database import SessionLocal
     from app.models.email import Email
 
-    emails = fetch_recent_emails(max_results=10)
+    emails = fetch_recent_emails(max_results=100)
     db = SessionLocal()
 
     saved_count = 0

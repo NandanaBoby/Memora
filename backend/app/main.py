@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import search
+from app.routers import search, ask, sources
 
 app = FastAPI(title="Memora AI Backend")
 
@@ -12,6 +12,8 @@ app.add_middleware(
 )
 
 app.include_router(search.router)
+app.include_router(ask.router)   
+app.include_router(sources.router)        
 
 @app.get("/health")
 def health_check():

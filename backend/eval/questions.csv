@@ -1,0 +1,17 @@
+question,expected_subject_contains
+who wished me on my birthday with a present?,birthday
+which email mentions a gift for me?,birthday
+do I have a discount code that is about to expire?,coupon
+final reminder to redeem my voucher,coupon
+which message was optimistic about my career as an author?,writing future
+news about my writing,writing future
+what discount does coursera offer?,Coursera
+how much does the yearly online learning subscription cost?,Coursera
+price cut on courses for students in India,Coursera
+was there a notification about a new writing style or voice?,tone alert
+is any company recruiting?,hiring
+job openings at a supply business,hiring
+what information did I give the AI assistant access to?,with Claude
+which apps did I connect to my Google account?,You shared
+getting started with the LaTeX editor,Welcome to Overleaf
+what access does the online LaTeX tool have to my account?,with Overleaf

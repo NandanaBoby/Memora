@@ -1,5 +1,6 @@
 import os
 import base64
+from email.utils import parsedate_to_datetime
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -11,6 +12,15 @@ SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # app/
 CREDENTIALS_PATH = os.path.join(BASE_DIR, 'credentials.json')
 TOKEN_PATH = os.path.join(BASE_DIR, 'token.json')
+
+
+def _parse_email_date(date_str):
+    if not date_str:
+        return None
+    try:
+        return parsedate_to_datetime(date_str)
+    except (TypeError, ValueError):
+        return None
 
 
 def get_gmail_service():
@@ -65,6 +75,9 @@ def fetch_recent_emails(max_results=10):
             'date': date,
             'snippet': msg.get('snippet', ''),
             'body': body,
+            'source_type': 'email',
+            'source_link': f"https://mail.google.com/mail/u/0/#inbox/{msg['id']}",
+            'date_ts': _parse_email_date(date),
         })
 
     return emails
@@ -109,6 +122,9 @@ if __name__ == '__main__':
             date=e['date'],
             snippet=e['snippet'],
             body=e['body'],
+            source_type=e['source_type'],
+            source_link=e['source_link'],
+            date_ts=e['date_ts'],
         )
         db.add(db_email)
         saved_count += 1

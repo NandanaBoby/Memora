@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-from sqlalchemy import select
 from app.database import SessionLocal
 from app.models.chunk import Chunk
 from app.models.email import Email
@@ -30,6 +29,8 @@ def search(q: str, top_k: int = 5):
             "email_sender": email.sender,
             "email_date": email.date,
             "chunk_id": chunk.id,
+            "source_type": email.source_type,
+            "source_link": email.source_link,
         }
         for chunk, email in results
     ]

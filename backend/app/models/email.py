@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, Text
+from sqlalchemy import Column, DateTime, Integer, String, Text
 from app.database import Base
+
 
 class Email(Base):
     __tablename__ = "emails"
@@ -11,3 +12,6 @@ class Email(Base):
     date = Column(String)
     snippet = Column(Text)
     body = Column(Text)
+    source_type = Column(String, nullable=False, server_default="email")
+    source_link = Column(String, nullable=True)
+    date_ts = Column(DateTime, nullable=True)

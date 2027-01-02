@@ -1,56 +1,9 @@
 import { useState } from "react";
 import "./App.css";
 
-const MOCK_DATA = [
-  {
-    id: 1,
-    type: "Email",
-    subject: "Coursera discount offer",
-    sender: "Coursera",
-    date: "December 20, 2026",
-    snippet: "We are offering you a special discount on your Coursera subscription. Enrol now and save on selected courses.",
-    month: "December 2026",
-    link: "#"
-  },
-  {
-    id: 2,
-    type: "Email",
-    subject: "Overleaf account registration",
-    sender: "Overleaf",
-    date: "December 15, 2026",
-    snippet: "Welcome to Overleaf! Your account has been successfully registered. Start creating your documents.",
-    month: "December 2026",
-    link: "#"
-  },
-  {
-    id: 3,
-    type: "Drive",
-    subject: "Project presentation notes",
-    sender: "Google Drive",
-    date: "November 28, 2026",
-    snippet: "Notes and materials related to the project presentation and development tasks.",
-    month: "November 2026",
-    link: "#"
-  },
-  {
-    id: 4,
-    type: "Email",
-    subject: "Job openings notification",
-    sender: "LinkedIn",
-    date: "November 12, 2026",
-    snippet: "New job opportunities matching your interests are available. Review the latest openings.",
-    month: "November 2026",
-    link: "#"
-  }
-];
+const API_BASE = "http://localhost:8000";
 
-const SOURCES = [
-  { name: "Gmail", count: 24, status: "Connected" },
-  { name: "Google Drive", count: 12, status: "Connected" },
-  { name: "Calendar", count: 0, status: "Coming soon" },
-  { name: "Notion", count: 0, status: "Coming soon" },
-  { name: "WhatsApp", count: 0, status: "Coming soon" }
-];
+
 
 const EXAMPLES = [
   "Find my Coursera discount email",
@@ -58,53 +11,48 @@ const EXAMPLES = [
   "Show me job opening emails"
 ];
 
-function generateAnswer(question) {
-  const q = question.toLowerCase();
 
-  if (q.includes("coursera") || q.includes("discount")) {
-    return {
-      answer: "I found an email from Coursera about a special discount offer. It mentions savings on selected courses and encourages you to enrol.",
-      ids: [1]
-    };
-  }
-
-  if (q.includes("overleaf")) {
-    return {
-      answer: "I found your Overleaf account registration email. It confirms that your account was successfully registered on December 15, 2026.",
-      ids: [2]
-    };
-  }
-
-  if (q.includes("job") || q.includes("opening")) {
-    return {
-      answer: "I found a job openings notification from LinkedIn. It contains information about new opportunities matching your interests.",
-      ids: [4]
-    };
-  }
-
-  if (q.includes("project") || q.includes("presentation")) {
-    return {
-      answer: "I found project presentation notes saved in Google Drive, dated November 28, 2026.",
-      ids: [3]
-    };
-  }
-
-  return {
-    answer: "I searched the sample memories but couldn't find a specific match. Try asking about Coursera, Overleaf, job openings or project presentation notes.",
-    ids: []
-  };
-}
 
 export default function App() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState([]);
+  const [sourcesList, setSourcesList] = useState([]);
+  const [timelineItems, setTimelineItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [activeTab, setActiveTab] = useState("Ask");
   const [selectedSource, setSelectedSource] = useState(null);
   const [uploadedFiles, setUploadedFiles] = useState([]);
 const [pdfError, setPdfError] = useState("");
+const loadSources = async () => {
+  try {
+    const response = await fetch("http://localhost:8000/sources");
+
+    if (!response.ok) {
+      throw new Error("Failed to load sources");
+    }
+
+    const data = await response.json();
+    setSourcesList(data);
+  } catch (error) {
+    console.error("Sources API error:", error);
+  }
+};
+const loadTimeline = async () => {
+  try {
+    const response = await fetch("http://localhost:8000/timeline");
+
+    if (!response.ok) {
+      throw new Error("Failed to load timeline");
+    }
+
+    const data = await response.json();
+    setTimelineItems(data.items || []);
+  } catch (error) {
+    console.error("Timeline API error:", error);
+  }
+};
   const handlePdfSelection = (event) => {
   const files = Array.from(event.target.files || []);
 
@@ -129,31 +77,56 @@ setUploadedFiles((previous) => {
 
   event.target.value = "";
 };
-const askMemora = (text) => {
+const askMemora = async (text) => {
   if (loading) return;
 
-if (!text.trim()) {
-  setAnswer("Please enter a question first.");
-  setSources([]);
-  setSearched(true);
-  return;
-}
-
-    setQuestion(text);
-    setLoading(true);
-    setAnswer("");
+  if (!text.trim()) {
+    setAnswer("Please enter a question first.");
     setSources([]);
-    setSearched(false);
-    setSelectedSource(null);
+    setSearched(true);
+    return;
+  }
 
-    setTimeout(() => {
-      const result = generateAnswer(text);
-      setAnswer(result.answer);
-      setSources(MOCK_DATA.filter(item => result.ids.includes(item.id)));
-      setSearched(true);
-      setLoading(false);
-    }, 700);
-  };
+  setQuestion(text);
+  setLoading(true);
+  setAnswer("");
+  setSources([]);
+  setSearched(false);
+  setSelectedSource(null);
+
+  try {
+    const response = await fetch(
+      `http://localhost:8000/ask?q=${encodeURIComponent(text)}&top_k=4`
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to get an answer from the backend.");
+    }
+
+    const result = await response.json();
+
+    setAnswer(result.answer);
+    setSources(
+      (result.sources || []).map((item, index) => ({
+        id: index + 1,
+        type: item.source_type,
+        subject: item.email_subject,
+        sender: item.email_sender,
+        date: item.email_date,
+        snippet: item.chunk_text,
+        link: item.source_link,
+      }))
+    );
+
+    setSearched(true);
+  } catch (error) {
+    setAnswer(error.message || "Something went wrong.");
+    setSources([]);
+    setSearched(true);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -164,9 +137,7 @@ if (!text.trim()) {
     setActiveTab("Ask");
     setSelectedSource(source.id);
   };
-
-  const months = [...new Set(MOCK_DATA.map(item => item.month))];
-
+const [months, setMonths] = useState([]);
   return (
     <div className="app">
       <header className="hero">
@@ -181,7 +152,12 @@ if (!text.trim()) {
           <button
             key={tab}
             className={`source ${activeTab === tab ? "active" : ""}`}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => {
+  setActiveTab(tab);
+  if (tab === "Connected Sources") {
+    loadSources();
+  }
+}}
             type="button"
           >
             {tab}
@@ -311,36 +287,44 @@ if (!text.trim()) {
       {activeTab === "Connected Sources" && (
         <section>
           <h2 className="results-header">Your connected sources</h2>
-          {SOURCES.map(source => (
-            <article className="result-card" key={source.name}>
-              <div className="card-top">
-                <h3>{source.name}</h3>
-                <span className="badge">{source.status}</span>
-              </div>
-              <p className="meta">{source.count} sample memories</p>
-            </article>
-          ))}
+         {sourcesList.map((source, index) => (
+  <article className="result-card" key={source.type || index}>
+    <div className="card-top">
+      <h3>{source.label}</h3>
+      <span className="badge">Connected</span>
+    </div>
+    <p className="meta">{source.count} memories</p>
+  </article>
+))}
         </section>
       )}
 
       {activeTab === "Timeline" && (
         <section>
           <h2 className="results-header">Your memory timeline</h2>
-          {months.map(month => (
-            <div key={month}>
-              <h3>{month}</h3>
-              {MOCK_DATA.filter(item => item.month === month).map(item => (
-                <article className="result-card" key={item.id}>
-                  <div className="card-top">
-                    <span className="badge">{item.type}</span>
-                  </div>
-                  <h3>{item.subject}</h3>
-                  <p className="meta">{item.sender} · {item.date}</p>
-                  <p className="snippet">{item.snippet}</p>
-                </article>
-              ))}
-            </div>
-          ))}
+         {timelineItems.map((item) => (
+  <article className="result-card" key={item.id}>
+    <div className="card-top">
+      <span className="badge">{item.source_type}</span>
+    </div>
+
+    <h3>{item.title || "Untitled"}</h3>
+
+    <p className="meta">
+      {item.date_ts
+        ? new Date(item.date_ts).toLocaleDateString()
+        : "Date unavailable"}
+    </p>
+
+    <p className="snippet">{item.preview}</p>
+
+    {item.source_link && (
+      <a href={item.source_link} target="_blank" rel="noreferrer">
+        Open original
+      </a>
+    )}
+  </article>
+))}
         </section>
       )}
     </div>

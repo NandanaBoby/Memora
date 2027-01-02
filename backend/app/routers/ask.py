@@ -34,8 +34,13 @@ def ask(q: str = Query(..., min_length=1), top_k: int = Query(4, ge=1, le=20)):
                 "email_subject": email.subject,
                 "email_sender": email.sender,
                 "email_date": email.date,
-                "source_type": getattr(email, "source_type", "email"),
-                "source_link": getattr(email, "source_link", None),
+                "source_type": getattr(email, "source_type", None) or "email",
+                "source_link": getattr(email, "source_link", None)
+                or (
+                    f"https://mail.google.com/mail/u/0/#all/{email.gmail_id}"
+                    if (getattr(email, "source_type", None) or "email") == "email"
+                    else None
+                ),
                 "distance": float(dist),
             }
             for chunk, email, dist in rows
